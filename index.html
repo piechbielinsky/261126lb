@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang='pl'>
+<head>
+<meta charset='utf-8'>
+<meta name='viewport' content='width=device-width, initial-scale=1'>
+<title>Tracker</title>
+<style>
+body{font-family:-apple-system,sans-serif;margin:0;padding:16px;background:#fdf0f3;color:#5a3a44;font-size:18px}
+h3{margin:12px 0 6px;color:#c2677f}
+button{font-size:18px;padding:12px 16px;border:none;border-radius:14px;background:#f6c9d3;color:#5a3a44}
+.big{display:flex;gap:12px}
+.big button{flex:1;padding:28px 0;font-size:22px;background:#f4a9bb;box-shadow:0 2px 6px #e8b7c2}
+.tabs{display:flex;gap:8px;margin-bottom:8px}
+.tabs button{flex:1;background:#fff}
+.tabs .on{background:#f6c9d3}
+input{font-size:18px;padding:10px;margin:6px 0;width:100%;box-sizing:border-box;border:2px solid #f6c9d3;border-radius:12px;background:#fff}
+.card{background:#fff;padding:12px;margin:8px 0;border-radius:14px;display:flex;justify-content:space-between;align-items:center;box-shadow:0 1px 4px #f0d3da}
+.card button{padding:6px 10px;font-size:14px;background:#fbe3e9}
+.last{background:#fff;border-radius:14px;padding:12px;margin:10px 0;text-align:center}
+.hidden{display:none}
+</style>
+</head>
+<body>
+<div class='tabs'><button id='tb1' class='on' onclick="tab('f')">Karmienia</button><button id='tb2' onclick="tab('m')">Kamienie milowe</button></div>
+
+<div id='f'>
+<h3>Zapisz karmienie</h3>
+<div class='big'><button onclick="feed('Lewa')">Lewa</button><button onclick="feed('Prawa')">Prawa</button></div>
+<input type='datetime-local' id='ftime'>
+<small>Domyślnie jest teraz. Zmień godzinę tylko, jeśli zapisujesz wstecz.</small>
+<div class='last' id='last'></div>
+<div id='flist'></div>
+</div>
+
+<div id='m' class='hidden'>
+<h3>Nowy kamień milowy</h3>
+<input id='mname' placeholder='np. pierwszy uśmiech'>
+<input type='date' id='mdate'>
+<button onclick='addMile()'>Zapisz</button>
+<div id='mlist'></div>
+</div>
+
+<hr>
+<button onclick='exportCsv()'>Eksport CSV</button>
+
+<script>
+let feeds=JSON.parse(localStorage.getItem('feeds')||'[]');
+let miles=JSON.parse(localStorage.getItem('miles')||'[]');
+function save(){localStorage.setItem('feeds',JSON.stringify(feeds));localStorage.setItem('miles',JSON.stringify(miles));render();}
+function nowLocal(){const d=new Date();d.setMinutes(d.getMinutes()-d.getTimezoneOffset());return d.toISOString().slice(0,16);}
+function tab(t){f.classList.toggle('hidden',t!=='f');m.classList.toggle('hidden',t!=='m');tb1.classList.toggle('on',t==='f');tb2.classList.toggle('on',t==='m');}
+function feed(b){feeds.push({breast:b,time:ftime.value||nowLocal()});ftime.value=nowLocal();save();}
+function addMile(){if(!mname.value)return;miles.push({name:mname.value,date:mdate.value||nowLocal().slice(0,10)});mname.value='';save();}
+function del(list,i){if(confirm('Usunąć wpis?')){list.splice(i,1);save();}}
+function render(){
+ const fs=feeds.map((x,i)=>[x,i]).sort((a,b)=>b[0].time.localeCompare(a[0].time));
+ last.innerHTML=fs.length?'Ostatnio: <b>'+fs[0][0].breast+'</b>, '+fs[0][0].time.replace('T',' '):'Brak zapisanych karmień';
+ flist.innerHTML=fs.map(([x,i])=>`<div class='card'><span>${x.time.replace('T',' ')} , <b>${x.breast}</b></span><button onclick='del(feeds,${i})'>Usuń</button></div>`).join('');
+ mlist.innerHTML=miles.map((x,i)=>[x,i]).sort((a,b)=>b[0].date.localeCompare(a[0].date)).map(([x,i])=>`<div class='card'><span>${x.date} , ${x.name}</span><button onclick='del(miles,${i})'>Usuń</button></div>`).join('');
+}
+async function exportCsv(){
+ let csv='typ,data,godzina,opis\n';
+ feeds.forEach(x=>csv+=`karmienie,${x.time.slice(0,10)},${x.time.slice(11)},${x.breast}\n`);
+ miles.forEach(x=>csv+=`kamien milowy,${x.date},,"${x.name}"\n`);
+ const file=new File([csv],'tracker.csv',{type:'text/csv'});
+ if(navigator.canShare&&navigator.canShare({files:[file]})){await navigator.share({files:[file]});}
+ else{const a=document.createElement('a');a.href=URL.createObjectURL(file);a.download='tracker.csv';a.click();}
+}
+mdate.value=nowLocal().slice(0,10);ftime.value=nowLocal();render();document.addEventListener('visibilitychange',()=>{if(!document.hidden){ftime.value=nowLocal();mdate.value=nowLocal().slice(0,10);}});
+</script>
+</body>
+</html>
