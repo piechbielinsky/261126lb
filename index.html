@@ -3,10 +3,18 @@
 <head>
 <meta charset='utf-8'>
 <meta name='viewport' content='width=device-width, initial-scale=1'>
-<title>Tracker</title>
+<link rel='preconnect' href='https://fonts.googleapis.com'>
+<link rel='preconnect' href='https://fonts.gstatic.com' crossorigin>
+<link href='https://fonts.googleapis.com/css2?family=Dancing+Script:wght@600&display=swap' rel='stylesheet'>
+<title>Karmienie</title>
+<meta name='apple-mobile-web-app-capable' content='yes'>
+<meta name='apple-mobile-web-app-title' content='Karmienie'>
+<meta name='theme-color' content='#fdf0f3'>
+<link rel='apple-touch-icon' id='icon'>
 <style>
 body{font-family:-apple-system,sans-serif;margin:0;padding:16px;background:#fdf0f3;color:#5a3a44;font-size:18px}
-h3{margin:12px 0 6px;color:#c2677f}
+h3{margin:12px 0 6px;color:#c2677f;font-family:'Dancing Script','Snell Roundhand','Apple Chancery',cursive;font-size:30px;font-weight:600;text-align:center}
+.logo{font-family:'Dancing Script','Snell Roundhand','Apple Chancery',cursive;font-size:44px;font-weight:600;text-align:center;color:#c2677f;margin:4px 0 14px}
 button{font-size:18px;padding:12px 16px;border:none;border-radius:14px;background:#f6c9d3;color:#5a3a44}
 .big{display:flex;gap:12px}
 .big button{flex:1;padding:28px 0;font-size:22px;background:#f4a9bb;box-shadow:0 2px 6px #e8b7c2}
@@ -18,13 +26,42 @@ input{font-size:18px;padding:10px;margin:6px 0;width:100%;box-sizing:border-box;
 .card button{padding:6px 10px;font-size:14px;background:#fbe3e9}
 .last{background:#fff;border-radius:14px;padding:12px;margin:10px 0;text-align:center}
 .hidden{display:none}
+body{background-image:radial-gradient(circle at top right,#fbe3e9 0,transparent 45%)}
+@keyframes fade{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+#f,#m{animation:fade .4s ease}
+.card,.last{animation:fade .35s ease}
+button{transition:transform .15s}
+button:active{transform:scale(.96)}
+.orn{text-align:center;color:#e8b7c2;letter-spacing:10px;margin:2px 0 10px;font-size:15px}
+input{font-family:'Dancing Script','Snell Roundhand','Apple Chancery',cursive;font-size:24px;color:#c2677f;text-align:center}
+input::placeholder{color:#e8b7c2}
+input[type=datetime-local],input[type=date]{-webkit-appearance:none;appearance:none;min-height:52px}
+::-webkit-datetime-edit{color:#c2677f}
+::-webkit-date-and-time-value{text-align:center}
+.last{font-family:'Dancing Script','Snell Roundhand','Apple Chancery',cursive;font-size:26px;color:#c2677f}
+.last b{color:#a8506a}
+.card span{font-family:'Dancing Script','Snell Roundhand','Apple Chancery',cursive;font-size:24px;color:#a8506a}
+.card b{color:#c2677f}
+details{background:#fff;border-radius:14px;margin:8px 0;padding:2px 12px 6px;box-shadow:0 1px 4px #f0d3da}
+summary{font-family:'Dancing Script','Snell Roundhand','Apple Chancery',cursive;font-size:25px;color:#c2677f;padding:10px 0;list-style:none;cursor:pointer}
+summary::-webkit-details-marker{display:none}
+summary::after{content:'▾';float:right;color:#e8b7c2}
+details[open] summary::after{content:'▴'}
+details .card{box-shadow:none;background:#fdf0f3}
+button{font-family:'Dancing Script','Snell Roundhand','Apple Chancery',cursive;font-size:24px;font-weight:600;color:#a8506a}
+.tabs button{font-size:24px;color:#c2677f}
+.big button{font-size:34px;color:#fff;text-shadow:0 1px 3px #c2677f}
+.card button{font-size:19px;color:#c2677f}
+small{font-family:'Dancing Script','Snell Roundhand','Apple Chancery',cursive;font-size:17px;color:#c2677f}
 </style>
 </head>
 <body>
+<div class='logo'>Feeding Tracker</div>
 <div class='tabs'><button id='tb1' class='on' onclick="tab('f')">Karmienia</button><button id='tb2' onclick="tab('m')">Kamienie milowe</button></div>
 
 <div id='f'>
 <h3>Zapisz karmienie</h3>
+<div class='orn'>✿ ❀ ✿</div>
 <div class='big'><button onclick="feed('Lewa')">Lewa</button><button onclick="feed('Prawa')">Prawa</button></div>
 <input type='datetime-local' id='ftime'>
 <small>Domyślnie jest teraz. Zmień godzinę tylko, jeśli zapisujesz wstecz.</small>
@@ -34,6 +71,7 @@ input{font-size:18px;padding:10px;margin:6px 0;width:100%;box-sizing:border-box;
 
 <div id='m' class='hidden'>
 <h3>Nowy kamień milowy</h3>
+<div class='orn'>✦ · ✦</div>
 <input id='mname' placeholder='np. pierwszy uśmiech'>
 <input type='date' id='mdate'>
 <button onclick='addMile()'>Zapisz</button>
@@ -48,15 +86,20 @@ let feeds=JSON.parse(localStorage.getItem('feeds')||'[]');
 let miles=JSON.parse(localStorage.getItem('miles')||'[]');
 function save(){localStorage.setItem('feeds',JSON.stringify(feeds));localStorage.setItem('miles',JSON.stringify(miles));render();}
 function nowLocal(){const d=new Date();d.setMinutes(d.getMinutes()-d.getTimezoneOffset());return d.toISOString().slice(0,16);}
+let openDays=new Set(),firstOpen=true;
+function toggleDay(k,o){o?openDays.add(k):openDays.delete(k);}
+function pl(n){return n===1?'karmienie':(n%10>=2&&n%10<=4&&(n%100<10||n%100>=20)?'karmienia':'karmień');}
+function groupFeeds(fs){const g={};fs.forEach(([x,i])=>{const k=x.time.slice(0,10);(g[k]=g[k]||[]).push([x,i]);});const keys=Object.keys(g).sort().reverse();if(firstOpen&&keys.length){openDays.add(keys[0]);firstOpen=false;}return keys.map(k=>`<details ${openDays.has(k)?'open':''} ontoggle='toggleDay("${k}",this.open)'><summary>${fmt(k)} · ${g[k].length} ${pl(g[k].length)}</summary>${g[k].map(([x,i])=>`<div class='card'><span>${x.time.slice(11)} · <b>${x.breast}</b></span><button onclick='del(feeds,${i})'>Usuń</button></div>`).join('')}</details>`).join('');}
+function fmt(t){const d=new Date(t);return d.toLocaleString('pl-PL',t.length>10?{day:'numeric',month:'long',hour:'2-digit',minute:'2-digit'}:{day:'numeric',month:'long',year:'numeric'});}
 function tab(t){f.classList.toggle('hidden',t!=='f');m.classList.toggle('hidden',t!=='m');tb1.classList.toggle('on',t==='f');tb2.classList.toggle('on',t==='m');}
-function feed(b){feeds.push({breast:b,time:ftime.value||nowLocal()});ftime.value=nowLocal();save();}
+function feed(b){openDays.add((ftime.value||nowLocal()).slice(0,10));feeds.push({breast:b,time:ftime.value||nowLocal()});ftime.value=nowLocal();save();}
 function addMile(){if(!mname.value)return;miles.push({name:mname.value,date:mdate.value||nowLocal().slice(0,10)});mname.value='';save();}
 function del(list,i){if(confirm('Usunąć wpis?')){list.splice(i,1);save();}}
 function render(){
  const fs=feeds.map((x,i)=>[x,i]).sort((a,b)=>b[0].time.localeCompare(a[0].time));
- last.innerHTML=fs.length?'Ostatnio: <b>'+fs[0][0].breast+'</b>, '+fs[0][0].time.replace('T',' '):'Brak zapisanych karmień';
- flist.innerHTML=fs.map(([x,i])=>`<div class='card'><span>${x.time.replace('T',' ')} , <b>${x.breast}</b></span><button onclick='del(feeds,${i})'>Usuń</button></div>`).join('');
- mlist.innerHTML=miles.map((x,i)=>[x,i]).sort((a,b)=>b[0].date.localeCompare(a[0].date)).map(([x,i])=>`<div class='card'><span>${x.date} , ${x.name}</span><button onclick='del(miles,${i})'>Usuń</button></div>`).join('');
+ last.innerHTML=fs.length?'Ostatnio: <b>'+fs[0][0].breast+'</b>, '+fmt(fs[0][0].time):'Brak zapisanych karmień';
+ flist.innerHTML=groupFeeds(fs);
+ mlist.innerHTML=miles.map((x,i)=>[x,i]).sort((a,b)=>b[0].date.localeCompare(a[0].date)).map(([x,i])=>`<div class='card'><span>${fmt(x.date)} · ${x.name}</span><button onclick='del(miles,${i})'>Usuń</button></div>`).join('');
 }
 async function exportCsv(){
  let csv='typ,data,godzina,opis\n';
@@ -66,6 +109,8 @@ async function exportCsv(){
  if(navigator.canShare&&navigator.canShare({files:[file]})){await navigator.share({files:[file]});}
  else{const a=document.createElement('a');a.href=URL.createObjectURL(file);a.download='tracker.csv';a.click();}
 }
+function makeIcon(){const c=document.createElement('canvas');c.width=c.height=180;const x=c.getContext('2d');x.fillStyle='#f4a9bb';x.fillRect(0,0,180,180);x.fillStyle='#fff';x.font='100px sans-serif';x.textAlign='center';x.fillText('♥',90,122);document.getElementById('icon').href=c.toDataURL('image/png');}
+makeIcon();
 mdate.value=nowLocal().slice(0,10);ftime.value=nowLocal();render();document.addEventListener('visibilitychange',()=>{if(!document.hidden){ftime.value=nowLocal();mdate.value=nowLocal().slice(0,10);}});
 </script>
 </body>
